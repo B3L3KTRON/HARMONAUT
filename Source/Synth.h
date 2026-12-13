@@ -4,6 +4,9 @@
 #include <juce_dsp/juce_dsp.h>
 #include <array>
 #include <cmath>
+#include <cstring>
+#include <vector>
+#include <cstdlib>
 
 namespace hm
 {

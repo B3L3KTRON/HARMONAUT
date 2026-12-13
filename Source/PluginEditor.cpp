@@ -1,4 +1,5 @@
 #include "PluginEditor.h"
+#include <cstring>
 
 using namespace hm;
 using juce::Colour; using juce::Graphics; using juce::Rectangle;

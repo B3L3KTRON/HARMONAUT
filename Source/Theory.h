@@ -5,6 +5,8 @@
 #include <string>
 #include <algorithm>
 #include <cmath>
+#include <cstdint>
+#include <utility>
 
 namespace hm
 {
