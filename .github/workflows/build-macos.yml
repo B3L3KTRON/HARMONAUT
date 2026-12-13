@@ -19,7 +19,7 @@ jobs:
           path: build/_deps
           key: juce-8.0.4-${{ runner.os }}
 
-      - name: Konfigurieren (Universal: Apple Silicon + Intel)
+      - name: "Konfigurieren (Universal – Apple Silicon und Intel)"
         run: cmake -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64"
 
       - name: Bauen (AU, VST3, Standalone)
