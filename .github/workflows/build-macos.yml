@@ -1,0 +1,62 @@
+name: macOS-Build
+
+on:
+  push:
+    branches: [ main ]
+    tags: [ 'v*' ]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: JUCE-Cache
+        uses: actions/cache@v4
+        with:
+          path: build/_deps
+          key: juce-8.0.4-${{ runner.os }}
+
+      - name: Konfigurieren (Universal: Apple Silicon + Intel)
+        run: cmake -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64"
+
+      - name: Bauen (AU, VST3, Standalone)
+        run: cmake --build build --config Release --target Harmonaut_All -j 3
+
+      - name: Ad-hoc signieren
+        run: |
+          A=build/Harmonaut_artefacts/Release
+          codesign --force --deep --sign - "$A/Standalone/Harmonaut.app"
+          codesign --force --deep --sign - "$A/AU/Harmonaut.component"
+          codesign --force --deep --sign - "$A/VST3/Harmonaut.vst3"
+
+      - name: AU prüfen (auval)
+        continue-on-error: true
+        run: |
+          mkdir -p ~/Library/Audio/Plug-Ins/Components
+          cp -R build/Harmonaut_artefacts/Release/AU/Harmonaut.component ~/Library/Audio/Plug-Ins/Components/
+          killall -9 AudioComponentRegistrar || true
+          sleep 3
+          auval -v aumu Hrmn B3lk
+
+      - name: Verpacken
+        run: |
+          mkdir -p dist
+          A=build/Harmonaut_artefacts/Release
+          ditto -c -k --keepParent "$A/Standalone/Harmonaut.app" dist/Harmonaut-App-macOS.zip
+          ditto -c -k --keepParent "$A/AU/Harmonaut.component" dist/Harmonaut-AU-macOS.zip
+          ditto -c -k --keepParent "$A/VST3/Harmonaut.vst3" dist/Harmonaut-VST3-macOS.zip
+
+      - name: Dateien hochladen
+        uses: actions/upload-artifact@v4
+        with:
+          name: Harmonaut-macOS
+          path: dist/*.zip
+
+      - name: Release anlegen (nur bei Tags v*)
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/*.zip
